@@ -140,6 +140,7 @@ namespace Adventurism
             Manifest m = ReadManifest();
             if (m == null) throw new InvalidOperationException("Adventurism is not installed in this folder.");
             bool full = r.Loader != m.Loader;
+            if (full && GameRunning) throw new InvalidOperationException("This update also renews the mod loader, which the running game is using. Close the game, then press Update again.");
             bool modsToo = !full || r.Tag != r.LoaderTag;
             string pack = null, mods = null;
             try
@@ -254,6 +255,34 @@ namespace Adventurism
                     foreach (ZipArchiveEntry e in zip.Entries) total += e.Length;
                     if (total == 0) total = 1;
                     byte[] buf = new byte[1 << 16];
+                    // First look only: which files differ, and can each of those be written? A running game
+                    // locks the mod files it has loaded. If one of those must change, nothing is touched.
+                    HashSet<string> same = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (ZipArchiveEntry e in zip.Entries)
+                    {
+                        if (e.FullName.EndsWith("/") || e.Name.Length == 0) continue;
+                        string rel = e.FullName.Replace('/', '\\');
+                        if (!full && !IsModPath(rel)) throw new InvalidOperationException("Unexpected file in the update: " + rel);
+                        string dest = Inside(rel);
+                        if (!File.Exists(dest) || rel.StartsWith("UserData\\", StringComparison.OrdinalIgnoreCase)) continue;
+                        byte[] have;
+                        try { have = File.ReadAllBytes(dest); } catch { have = null; }
+                        if (have != null && have.LongLength == e.Length)
+                        {
+                            byte[] want = new byte[have.Length];
+                            using (Stream src = e.Open()) { int at = 0, n; while (at < want.Length && (n = src.Read(want, at, want.Length - at)) > 0) at += n; }
+                            bool eq = true;
+                            for (int i = 0; i < have.Length; i++) if (have[i] != want[i]) { eq = false; break; }
+                            if (eq) { same.Add(rel); continue; }
+                        }
+                        try { using (FileStream t = new FileStream(dest, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { } }
+                        catch
+                        {
+                            throw new InvalidOperationException(GameRunning
+                                ? "This update changes " + e.Name + ", which the running game is using. Nothing was changed. Close the game, then press Update again."
+                                : "Cannot write " + rel + ". Nothing was changed. Close anything that uses it and try again.");
+                        }
+                    }
                     foreach (ZipArchiveEntry e in zip.Entries)
                     {
                         if (e.FullName.EndsWith("/") || e.Name.Length == 0) continue;
@@ -261,6 +290,7 @@ namespace Adventurism
                         if (!full && !IsModPath(rel)) throw new InvalidOperationException("Unexpected file in the update: " + rel);
                         string dest = Inside(rel);
                         seen.Add(rel);
+                        if (same.Contains(rel)) { done += e.Length; m.Files.Add(rel); report(p0 + (p1 - p0) * done / total, e.Name); continue; }
                         bool ours = m.Files.Contains(rel);
                         // settings files: never replace the ones somebody already has
                         if (rel.StartsWith("UserData\\", StringComparison.OrdinalIgnoreCase) && File.Exists(dest)) { done += e.Length; continue; }
@@ -294,7 +324,7 @@ namespace Adventurism
                 foreach (string rel in gone)
                 {
                     string p = Inside(rel);
-                    if (File.Exists(p)) File.Delete(p);
+                    try { if (File.Exists(p)) File.Delete(p); } catch { if (GameRunning) continue; throw; }
                     m.Files.Remove(rel);
                 }
                 m.Version = version; m.Loader = loader;
@@ -380,6 +410,7 @@ namespace Adventurism
         volatile float _progress;
         volatile string _file = "";
         volatile bool _workDone;
+        bool _liveUpd;              // this update was applied while the game was running
         volatile string _workError;
         string _ver = "";
         int _job;                               // 0 install, 1 uninstall, 2 update
@@ -490,7 +521,8 @@ namespace Adventurism
 
         void Begin(int job)
         {
-            if (Engine.GameRunning) { _status = "Close the game first."; _detail = "No Rest for the Wicked is running. Close it, then press the button again."; return; }
+            _liveUpd = job == 2 && Engine.GameRunning;
+            if (Engine.GameRunning && job != 2) { _status = "Close the game first."; _detail = "No Rest for the Wicked is running. Close it, then press the button again."; return; }
             _job = job;
             Engine.Remote offer = _offer;
             _workTitle = job == 0 ? "Installing Adventurism" : (job == 1 ? "Removing Adventurism" : "Updating Adventurism");
@@ -585,7 +617,7 @@ namespace Adventurism
                         Burst();
                         Engine.Remote was = _offer; _offer = null; _found = null;
                         if (_job == 0) { SetMode(Mode.Done, "Installed. Have fun out there.", "Start the game and press F6 for the menu. F9 switches between controller and mouse + keyboard."); CheckOnline(); }
-                        else if (_job == 2) SetMode(Mode.Done, "Updated to " + (was != null ? was.Version : "the newest version") + ".", "Start the game and press F6 for the menu.");
+                        else if (_job == 2) SetMode(Mode.Done, "Updated to " + (was != null ? was.Version : "the newest version") + ".", _liveUpd ? "Your running game picks the new mods up by itself within a few seconds. No restart needed." : "Start the game and press F6 for the menu.");
                         else SetMode(Mode.Done, "Removed.", "The game folder is back to how it was. Run Adventurism again any time to put the mods back.");
                     }
                 }
@@ -1017,7 +1049,7 @@ namespace Adventurism
                 try
                 {
                     if (!Engine.InGameFolder) throw new InvalidOperationException(Engine.GameExe + " is not in " + Engine.Root);
-                    if (Engine.GameRunning) throw new InvalidOperationException("The game is running.");
+                    if (Engine.GameRunning && quiet != "--update") throw new InvalidOperationException("The game is running.");
                     result = "OK " + quiet;
                     if (quiet == "--install") Engine.Install(delegate { });
                     else if (quiet == "--uninstall") Engine.Uninstall(delegate { });
