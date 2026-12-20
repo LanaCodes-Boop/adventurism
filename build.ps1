@@ -25,6 +25,7 @@ if (-not $SkipPayload) {
     $cfgTmp = Join-Path $env:TEMP 'adventurism_prefs.cfg'
     $cfg = [IO.File]::ReadAllText("$Game\UserData\MelonPreferences.cfg")
     $cfg = [regex]::Replace($cfg, '(?m)^FirstPerson = true\s*$', 'FirstPerson = false')
+    $cfg = [regex]::Replace($cfg, '(?m)^ZoomDistance = .*$', 'ZoomDistance = 4.0')      # wheel zoom: start at the default distance
     [IO.File]::WriteAllText($cfgTmp, $cfg)
     Add-Entry $cfgTmp 'UserData\MelonPreferences.cfg'
     Remove-Item $cfgTmp
