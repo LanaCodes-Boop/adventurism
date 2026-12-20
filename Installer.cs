@@ -133,14 +133,33 @@ namespace Adventurism
             try { return new Version(r.Version) > new Version(InstalledVersion()); } catch { return false; }
         }
 
-        // Mod-only update: a small download. When the loader changed too: the whole pack.
+        // Mod-only update: a small download. When the loader changed too: the whole pack of the release
+        // that last changed the loader, then the newest mods on top (that pack can hold older mods).
         public static void Update(Remote r, Action<float, string> report)
         {
             Manifest m = ReadManifest();
             if (m == null) throw new InvalidOperationException("Adventurism is not installed in this folder.");
             bool full = r.Loader != m.Loader;
-            string url = full ? Feed + "/download/" + r.LoaderTag + "/payload.zip" : Feed + "/download/" + r.Tag + "/mods.zip";
-            string want = full ? r.PayloadSha : r.ModsSha;
+            bool modsToo = !full || r.Tag != r.LoaderTag;
+            string pack = null, mods = null;
+            try
+            {
+                // download and check everything first, so a bad download changes nothing
+                if (full) pack = Fetch(Feed + "/download/" + r.LoaderTag + "/payload.zip", r.PayloadSha, report, 0f, 0.55f);
+                if (modsToo) mods = Fetch(Feed + "/download/" + r.Tag + "/mods.zip", r.ModsSha, report, full ? 0.55f : 0f, 0.6f);
+                if (full) using (FileStream fs = File.OpenRead(pack)) Apply(fs, true, r.Version, r.Loader, report, 0.6f, modsToo ? 0.95f : 1f);
+                if (modsToo) using (FileStream fs = File.OpenRead(mods)) Apply(fs, false, r.Version, r.Loader, report, full ? 0.95f : 0.6f, 1f);
+            }
+            finally
+            {
+                try { if (pack != null) File.Delete(pack); } catch { }
+                try { if (mods != null) File.Delete(mods); } catch { }
+            }
+        }
+
+        // Downloads one file of a release to a temporary file and compares it with its published SHA-256.
+        static string Fetch(string url, string want, Action<float, string> report, float p0, float p1)
+        {
             if (want.Length != 64) throw new InvalidOperationException("The update has no check value. Try again later.");
             string tmp = Path.Combine(Path.GetTempPath(), "Adventurism_" + Guid.NewGuid().ToString("N") + ".zip");
             try
@@ -153,7 +172,7 @@ namespace Adventurism
                     while ((n = src.Read(buf, 0, buf.Length)) > 0)
                     {
                         dst.Write(buf, 0, n); done += n;
-                        report(total > 0 ? 0.6f * done / total : Math.Min(0.55f, done / 150000000f), "Downloading");
+                        report(p0 + (p1 - p0) * (total > 0 ? (float)done / total : Math.Min(0.9f, done / 150000000f)), "Downloading");
                     }
                 }
                 string got;
@@ -162,9 +181,9 @@ namespace Adventurism
                     got = BitConverter.ToString(sha.ComputeHash(fs)).Replace("-", "");
                 if (!string.Equals(got, want, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("The download does not match what was published. Nothing was changed. Try again.");
-                using (FileStream fs = File.OpenRead(tmp)) Apply(fs, full, r.Version, r.Loader, report, 0.6f, 1f);
+                return tmp;
             }
-            finally { try { File.Delete(tmp); } catch { } }
+            catch { try { File.Delete(tmp); } catch { } throw; }
         }
 
         static bool IsModPath(string rel)
