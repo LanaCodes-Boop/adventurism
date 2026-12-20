@@ -21,7 +21,13 @@ if (-not $SkipPayload) {
     foreach ($m in 'IkZieBeterZo.dll', 'IkZieBeterZo.core', 'Minimap.dll', 'NativeUGUI.dll', 'TpsMenuFix.dll', 'WickedTPS.dll') { Add-Entry "$Game\Mods\$m" "Mods\$m" }
     Add-Entry "$Game\UserLibs\MinimapCompat.dll" 'UserLibs\MinimapCompat.dll'
     Add-Entry "$Game\UserData\Loader.cfg" 'UserData\Loader.cfg'
-    Add-Entry "$Game\UserData\MelonPreferences.cfg" 'UserData\MelonPreferences.cfg'
+    # settings for fresh installs = the working game's settings, except: start in third person, not first person
+    $cfgTmp = Join-Path $env:TEMP 'adventurism_prefs.cfg'
+    $cfg = [IO.File]::ReadAllText("$Game\UserData\MelonPreferences.cfg")
+    $cfg = [regex]::Replace($cfg, '(?m)^FirstPerson = true\s*$', 'FirstPerson = false')
+    [IO.File]::WriteAllText($cfgTmp, $cfg)
+    Add-Entry $cfgTmp 'UserData\MelonPreferences.cfg'
+    Remove-Item $cfgTmp
     Add-Entry "$here\README.txt" 'Adventurism_README.txt'
     $zip.Dispose()
     "payload: $n files, $([math]::Round((Get-Item $zipPath).Length / 1MB, 1)) MB"
