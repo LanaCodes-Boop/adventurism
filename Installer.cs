@@ -403,6 +403,7 @@ namespace Adventurism
             BackColor = Color.FromArgb(11, 10, 9);
             DoubleBuffered = true;
             try { _serif = new FontFamily("Palatino Linotype"); } catch { _serif = FontFamily.GenericSerif; }
+            try { _art = LoadArt(); } catch { _art = null; }
             try { Icon = MakeIcon(); } catch { }
             for (int i = 0; i < 70; i++) { Dot d = NewEmber(); d.Y = (float)_rnd.NextDouble() * H; d.Life = (float)_rnd.NextDouble() * d.Max; _embers.Add(d); }
             Look();
@@ -628,6 +629,7 @@ namespace Adventurism
 
             using (LinearGradientBrush bg = new LinearGradientBrush(new Point(0, 0), new Point(0, H), Color.FromArgb(9, 9, 10), Color.FromArgb(24, 17, 12)))
                 g.FillRectangle(bg, 0, 0, W, H);
+            if (_art != null) g.DrawImageUnscaled(_art, 0, 0);
             // slow drifting light: cold from the left, warm behind the compass
             Glow(g, 150f + (float)Math.Sin(_t * 0.23f) * 70f, 400f + (float)Math.Cos(_t * 0.19f) * 30f, 330f, Color.FromArgb(40, 70, 86), 46);
             Glow(g, RingX + (float)Math.Sin(_t * 0.31f) * 18f, RingY + 10f, 300f, Color.FromArgb(200, 110, 40), 34 + (int)(_flash * 60));
@@ -888,8 +890,48 @@ namespace Adventurism
             }
         }
 
+        Bitmap _art;
+
+        // The group painting, fitted to the window and darkened once (left side most, for the text),
+        // so drawing it every frame is one plain copy.
+        static Bitmap LoadArt()
+        {
+            using (Stream res = Assembly.GetExecutingAssembly().GetManifestResourceStream("art.jpg"))
+            {
+                if (res == null) return null;
+                using (Image src = Image.FromStream(res))
+                {
+                    Bitmap bmp = new Bitmap(W, H, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                    using (Graphics g = Graphics.FromImage(bmp))
+                    {
+                        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        float k = (float)W / src.Width, dh = src.Height * k;
+                        g.DrawImage(src, new RectangleF(0f, -dh * 0.045f, W, dh));
+                        using (LinearGradientBrush b = new LinearGradientBrush(new Point(-1, 0), new Point(W + 1, 0), Color.FromArgb(232, 8, 7, 6), Color.FromArgb(120, 8, 7, 6)))
+                            g.FillRectangle(b, 0, 0, W, H);
+                        using (LinearGradientBrush b = new LinearGradientBrush(new Point(0, H - 171), new Point(0, H + 1), Color.FromArgb(0, 8, 7, 6), Color.FromArgb(215, 8, 7, 6)))
+                            g.FillRectangle(b, 0, H - 170, W, 170);
+                    }
+                    return bmp;
+                }
+            }
+        }
+
         Icon MakeIcon()
         {
+            using (Stream res = Assembly.GetExecutingAssembly().GetManifestResourceStream("art.jpg"))
+                if (res != null)
+                    using (Image src = Image.FromStream(res))
+                    using (Bitmap pic = new Bitmap(32, 32))
+                    {
+                        using (Graphics g = Graphics.FromImage(pic))
+                        {
+                            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                            int sq = Math.Min(src.Width, src.Height);
+                            g.DrawImage(src, new Rectangle(0, 0, 32, 32), new Rectangle((src.Width - sq) / 2, 0, sq, sq), GraphicsUnit.Pixel);
+                        }
+                        return Icon.FromHandle(pic.GetHicon());
+                    }
             using (Bitmap bmp = new Bitmap(32, 32))
             {
                 using (Graphics g = Graphics.FromImage(bmp))

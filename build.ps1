@@ -27,7 +27,7 @@ if (-not $SkipPayload) {
     "payload: $n files, $([math]::Round((Get-Item $zipPath).Length / 1MB, 1)) MB"
 }
 $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-& $csc /nologo /target:winexe /platform:anycpu /optimize+ "/out:$here\Adventurism.exe" "/resource:$here\payload.zip,payload.zip" `
+& $csc /nologo /target:winexe /platform:anycpu /optimize+ "/out:$here\Adventurism.exe" "/resource:$here\payload.zip,payload.zip" "/resource:$here\art.jpg,art.jpg" "/win32icon:$here\icon.ico" `
     /r:System.dll /r:System.Net.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll `
     "$here\Installer.cs" "$here\BuildInfo.cs"
 if ($LASTEXITCODE -ne 0) { throw "compile failed" }
