@@ -18,7 +18,7 @@ if (-not $SkipPayload) {
     Get-ChildItem "$Game\MelonLoader" -Recurse -File | Where-Object {
         $r = $_.FullName.Substring($Game.Length + 1); $r -notlike 'MelonLoader\Logs\*' -and $r -ne 'MelonLoader\Latest.log'
     } | ForEach-Object { Add-Entry $_.FullName $_.FullName.Substring($Game.Length + 1) }
-    foreach ($m in 'IkZieBeterZo.dll', 'Minimap.dll', 'NativeUGUI.dll', 'TpsMenuFix.dll', 'WickedTPS.dll') { Add-Entry "$Game\Mods\$m" "Mods\$m" }
+    foreach ($m in 'IkZieBeterZo.dll', 'IkZieBeterZo.core', 'Minimap.dll', 'NativeUGUI.dll', 'TpsMenuFix.dll', 'WickedTPS.dll') { Add-Entry "$Game\Mods\$m" "Mods\$m" }
     Add-Entry "$Game\UserLibs\MinimapCompat.dll" 'UserLibs\MinimapCompat.dll'
     Add-Entry "$Game\UserData\Loader.cfg" 'UserData\Loader.cfg'
     Add-Entry "$Game\UserData\MelonPreferences.cfg" 'UserData\MelonPreferences.cfg'
