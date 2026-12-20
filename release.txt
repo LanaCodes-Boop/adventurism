@@ -1,0 +1,5 @@
+repo=LanaCodes-Boop/adventurism
+version=1.0.0
+loader=0
+loader_tag=
+payload_sha256=

@@ -1,0 +1,34 @@
+param([string]$Game = "C:\Program Files (x86)\Steam\steamapps\common\NoRestForTheWicked", [switch]$SkipPayload)
+# Builds Adventurism.exe: payload.zip (loader + mods taken from the working game folder) embedded in a
+# .NET Framework 4 WinForms program compiled with the csc.exe that ships with Windows.
+$ErrorActionPreference = 'Stop'
+$here = $PSScriptRoot
+$st = @{}; Get-Content "$here\release.txt" | ForEach-Object { $k, $v = $_ -split '=', 2; if ($k) { $st[$k.Trim()] = "$v".Trim() } }
+# version, loader revision and GitHub repo are compiled into the exe
+Set-Content "$here\BuildInfo.cs" ("namespace Adventurism { static class BuildInfo { public const string Version = `"$($st.version)`"; public const int Loader = $([int]$st.loader); public const string Repo = `"$($st.repo)`"; } }")
+if (-not $SkipPayload) {
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    $zipPath = "$here\payload.zip"; Remove-Item $zipPath -ErrorAction SilentlyContinue
+    $zip = [IO.Compression.ZipFile]::Open($zipPath, 'Create')
+    $n = 0
+    function Add-Entry([string]$file, [string]$rel) {
+        [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file, $rel.Replace('\', '/'), [IO.Compression.CompressionLevel]::Optimal); $script:n++
+    }
+    Add-Entry "$Game\winhttp.dll" 'winhttp.dll'
+    Get-ChildItem "$Game\MelonLoader" -Recurse -File | Where-Object {
+        $r = $_.FullName.Substring($Game.Length + 1); $r -notlike 'MelonLoader\Logs\*' -and $r -ne 'MelonLoader\Latest.log'
+    } | ForEach-Object { Add-Entry $_.FullName $_.FullName.Substring($Game.Length + 1) }
+    foreach ($m in 'IkZieBeterZo.dll', 'Minimap.dll', 'NativeUGUI.dll', 'TpsMenuFix.dll', 'WickedTPS.dll') { Add-Entry "$Game\Mods\$m" "Mods\$m" }
+    Add-Entry "$Game\UserLibs\MinimapCompat.dll" 'UserLibs\MinimapCompat.dll'
+    Add-Entry "$Game\UserData\Loader.cfg" 'UserData\Loader.cfg'
+    Add-Entry "$Game\UserData\MelonPreferences.cfg" 'UserData\MelonPreferences.cfg'
+    Add-Entry "$here\README.txt" 'Adventurism_README.txt'
+    $zip.Dispose()
+    "payload: $n files, $([math]::Round((Get-Item $zipPath).Length / 1MB, 1)) MB"
+}
+$csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+& $csc /nologo /target:winexe /platform:anycpu /optimize+ "/out:$here\Adventurism.exe" "/resource:$here\payload.zip,payload.zip" `
+    /r:System.dll /r:System.Net.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll `
+    "$here\Installer.cs" "$here\BuildInfo.cs"
+if ($LASTEXITCODE -ne 0) { throw "compile failed" }
+"built $here\Adventurism.exe ($([math]::Round((Get-Item "$here\Adventurism.exe").Length / 1MB, 1)) MB)"
