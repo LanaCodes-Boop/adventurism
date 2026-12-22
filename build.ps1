@@ -24,9 +24,10 @@ if (-not $SkipPayload) {
     # settings for fresh installs = the working game's settings, except: start in third person, not first person
     $cfgTmp = Join-Path $env:TEMP 'adventurism_prefs.cfg'
     $cfg = [IO.File]::ReadAllText("$Game\UserData\MelonPreferences.cfg")
-$cfg = $cfg -replace '(?m)^VoiceOpenMic = true', 'VoiceOpenMic = false'      # friends start with push-to-talk, whatever the maker uses
+    $cfg = $cfg -replace '(?m)^AutoDetectInput = false', 'AutoDetectInput = true'      # F9 choice of the maker, not a default
+    $cfg = $cfg -replace '(?m)^VoiceOpenMic = true', 'VoiceOpenMic = false'      # friends start with push-to-talk, whatever the maker uses
     $cfg = [regex]::Replace($cfg, '(?m)^FirstPerson = true\s*$', 'FirstPerson = false')
-    $cfg = [regex]::Replace($cfg, '(?m)^ZoomDistance = .*$', 'ZoomDistance = 4.0')      # wheel zoom: start at the default distance
+    $cfg = [regex]::Replace($cfg, '(?m)^ZoomDistance = .*$', 'ZoomDistance = 5.0')      # wheel zoom: start at the default distance
     [IO.File]::WriteAllText($cfgTmp, $cfg)
     Add-Entry $cfgTmp 'UserData\MelonPreferences.cfg'
     Remove-Item $cfgTmp
