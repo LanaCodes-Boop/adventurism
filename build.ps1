@@ -1,4 +1,5 @@
-param([string]$Game = "C:\Program Files (x86)\Steam\steamapps\common\NoRestForTheWicked", [switch]$SkipPayload)
+param([string]$Game = "C:\Program Files (x86)\Steam\steamapps\common\NoRestForTheWicked", [switch]$SkipPayload,
+    [string]$Core = 'D:\Backups\NoRestForTheWicked\experimental-fix\IkZieBeterZo\bin\IkZieBeterZo.core')
 # Builds Adventurism.exe: payload.zip (loader + mods taken from the working game folder) embedded in a
 # .NET Framework 4 WinForms program compiled with the csc.exe that ships with Windows.
 $ErrorActionPreference = 'Stop'
@@ -18,7 +19,10 @@ if (-not $SkipPayload) {
     Get-ChildItem "$Game\MelonLoader" -Recurse -File | Where-Object {
         $r = $_.FullName.Substring($Game.Length + 1); $r -notlike 'MelonLoader\Logs\*' -and $r -ne 'MelonLoader\Latest.log'
     } | ForEach-Object { Add-Entry $_.FullName $_.FullName.Substring($Game.Length + 1) }
-    foreach ($m in 'IkZieBeterZo.dll', 'IkZieBeterZo.core', 'Minimap.dll') { Add-Entry "$Game\Mods\$m" "Mods\$m" }
+    foreach ($m in 'IkZieBeterZo.dll', 'Minimap.dll') { Add-Entry "$Game\Mods\$m" "Mods\$m" }
+    # from the build itself, not from the game folder: the in-game update button can have put an older one there
+    Add-Entry $Core 'Mods\IkZieBeterZo.core'
+    "core: $((Get-FileHash $Core).Hash.Substring(0, 12)), built $((Get-Item $Core).LastWriteTime)"
     Add-Entry "$Game\UserLibs\MinimapCompat.dll" 'UserLibs\MinimapCompat.dll'
     Add-Entry "$Game\UserData\Loader.cfg" 'UserData\Loader.cfg'
     # settings for fresh installs = the working game's settings, except: start in third person, not first person
