@@ -18,7 +18,7 @@ if (-not $SkipPayload) {
     Get-ChildItem "$Game\MelonLoader" -Recurse -File | Where-Object {
         $r = $_.FullName.Substring($Game.Length + 1); $r -notlike 'MelonLoader\Logs\*' -and $r -ne 'MelonLoader\Latest.log'
     } | ForEach-Object { Add-Entry $_.FullName $_.FullName.Substring($Game.Length + 1) }
-    foreach ($m in 'IkZieBeterZo.dll', 'IkZieBeterZo.core', 'Minimap.dll', 'NativeUGUI.dll', 'TpsMenuFix.dll', 'WickedTPS.dll') { Add-Entry "$Game\Mods\$m" "Mods\$m" }
+    foreach ($m in 'IkZieBeterZo.dll', 'IkZieBeterZo.core', 'Minimap.dll') { Add-Entry "$Game\Mods\$m" "Mods\$m" }
     Add-Entry "$Game\UserLibs\MinimapCompat.dll" 'UserLibs\MinimapCompat.dll'
     Add-Entry "$Game\UserData\Loader.cfg" 'UserData\Loader.cfg'
     # settings for fresh installs = the working game's settings, except: start in third person, not first person
@@ -27,7 +27,7 @@ if (-not $SkipPayload) {
     $cfg = $cfg -replace '(?m)^AutoDetectInput = false', 'AutoDetectInput = true'      # F9 choice of the maker, not a default
     $cfg = $cfg -replace '(?m)^VoiceOpenMic = true', 'VoiceOpenMic = false'      # friends start with push-to-talk, whatever the maker uses
     $cfg = [regex]::Replace($cfg, '(?m)^FirstPerson = true\s*$', 'FirstPerson = false')
-    $cfg = [regex]::Replace($cfg, '(?m)^ZoomDistance = .*$', 'ZoomDistance = 5.0')      # wheel zoom: start at the default distance
+    $cfg = [regex]::Replace($cfg, '(?m)^(ZoomDistance|CameraDistance) = .*$', '$1 = 5.0')      # wheel zoom: start at the default distance
     [IO.File]::WriteAllText($cfgTmp, $cfg)
     Add-Entry $cfgTmp 'UserData\MelonPreferences.cfg'
     Remove-Item $cfgTmp
