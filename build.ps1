@@ -28,7 +28,9 @@ if (-not $SkipPayload) {
     # settings for fresh installs = the working game's settings, except: start in third person, not first person
     $cfgTmp = Join-Path $env:TEMP 'adventurism_prefs.cfg'
     $cfg = [IO.File]::ReadAllText("$Game\UserData\MelonPreferences.cfg")
-    $cfg = $cfg -replace '(?m)^AutoDetectInput = false', 'AutoDetectInput = true'      # F9 choice of the maker, not a default
+    $cfg = $cfg -replace '(?m)^(#[^\n]*\n)?AutoDetectInput = [^\n]*\n', ''      # automatic switching is no longer in the mod
+    $cfg = $cfg -replace '(?m)^MouseKeyboardMode = false', 'MouseKeyboardMode = true'      # F9 choice of the maker, not a default
+    $cfg = $cfg -replace '(?m)^EnemyLockOnInThirdAndFirstPerson = true', 'EnemyLockOnInThirdAndFirstPerson = false'      # free aim on controller is the default
     $cfg = $cfg -replace '(?m)^(#[^\n]*\n)?Voice\w+ = [^\n]*\n', ''      # settings of the old voice chat, no longer in the mod
     $cfg = [regex]::Replace($cfg, '(?m)^FirstPerson = true\s*$', 'FirstPerson = false')
     $cfg = [regex]::Replace($cfg, '(?m)^(ZoomDistance|CameraDistance) = .*$', '$1 = 5.0')      # wheel zoom: start at the default distance
