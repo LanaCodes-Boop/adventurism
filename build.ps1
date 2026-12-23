@@ -29,7 +29,7 @@ if (-not $SkipPayload) {
     $cfgTmp = Join-Path $env:TEMP 'adventurism_prefs.cfg'
     $cfg = [IO.File]::ReadAllText("$Game\UserData\MelonPreferences.cfg")
     $cfg = $cfg -replace '(?m)^AutoDetectInput = false', 'AutoDetectInput = true'      # F9 choice of the maker, not a default
-    $cfg = $cfg -replace '(?m)^VoiceOpenMic = true', 'VoiceOpenMic = false'      # friends start with push-to-talk, whatever the maker uses
+    $cfg = $cfg -replace '(?m)^(#[^\n]*\n)?Voice\w+ = [^\n]*\n', ''      # settings of the old voice chat, no longer in the mod
     $cfg = [regex]::Replace($cfg, '(?m)^FirstPerson = true\s*$', 'FirstPerson = false')
     $cfg = [regex]::Replace($cfg, '(?m)^(ZoomDistance|CameraDistance) = .*$', '$1 = 5.0')      # wheel zoom: start at the default distance
     [IO.File]::WriteAllText($cfgTmp, $cfg)
