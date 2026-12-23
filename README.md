@@ -25,7 +25,7 @@ Run it again to **Update** (the button appears when a newer version is out) or *
 
 - [MelonLoader](https://github.com/LavaGang/MelonLoader) 0.7.4 (Apache-2.0), with a compatibility fix for this game build.
 - Minimap 1.0.1 by vergir, adjusted for this game build.
-- IkZieBeterZo (cameras, F6 menu, pings, stamina bar).
+- IkZieBeterZo (cameras, F6 menu, stamina bar).
 - Ping icons by Lorc, Delapouite, sbed and Skoll from [game-icons.net](https://game-icons.net), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recoloured with a dark edge.
 
 All credit for Minimap and MelonLoader goes to their authors. If you are one of them and want your mod out of this pack, open an issue.
